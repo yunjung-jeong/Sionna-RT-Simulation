@@ -1,292 +1,291 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" id="top">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Drone ISAC Digital Twin · Yunjung Jeong</title>
-  <meta name="description" content="Ongoing research: a ray-traced digital twin for sensing drones with communication signals. A refined drone model, tracking and detection clips, blade-flash signatures, and campus and district scenes, all simulated.">
+  <title>Drone Radar Digital Twin · Yunjung Jeong</title>
+  <meta name="description" content="Explore the airframe, ray-traced surroundings, and simulated radar echoes of a drone. Research by Yunjung Jeong at the Intelligent Radio Sensing Lab, DGIST.">
   <meta name="author" content="Yunjung Jeong">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#FBFAF6" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://yunjung-jeong.github.io/Sionna-RT-Simulation/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Sensing Drones with Communication Signals">
-  <meta property="og:description" content="Ongoing research by Yunjung Jeong: a ray-traced digital twin of how one radio could detect, track and characterise a drone and its spinning blades. All results shown are simulated.">
+  <meta property="og:title" content="Drone Radar Digital Twin">
+  <meta property="og:description" content="A ray-traced simulation of how a drone and its surroundings shape a radar echo.">
   <meta property="og:url" content="https://yunjung-jeong.github.io/Sionna-RT-Simulation/">
-  <meta property="og:image" content="https://yunjung-jeong.github.io/Sionna-RT-Simulation/images/00_overview.png?v=b18bab95">
-  <meta property="og:image:width" content="1600">
-  <meta property="og:image:height" content="530">
-  <meta property="og:image:alt" content="Simulated scene of a drone and a radio, the range-Doppler map of the drone's echo, and a micro-Doppler spectrum with evenly spaced blade-flash lines.">
+  <meta property="og:image" content="https://yunjung-jeong.github.io/Sionna-RT-Simulation/images/flight.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="676">
+  <meta property="og:image:alt" content="A simulated drone and radio in a sunlit courtyard.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="assets/favicon.svg?v=50c4dee9" type="image/svg+xml">
-  <link rel="preload" as="image" href="media/trk_crossing_poster.webp?v=50ee6b95" type="image/webp">
-  <link rel="stylesheet" href="assets/offprint.css?v=d53d60d9">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" media="print" onload="this.media='all';this.onload=null"
-        href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..600;1,400..500&amp;family=Martian+Mono:wdth,wght@75..112.5,400..500&amp;display=swap">
-  <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..600;1,400..500&amp;family=Martian+Mono:wdth,wght@75..112.5,400..500&amp;display=swap">
-  </noscript>
-  <script>document.documentElement.classList.add('js');</script>
-  <script src="assets/contents.js?v=23c5772c" defer></script>
-  <script src="assets/page.js?v=d9d66787" defer></script>
-<!-- refresh 2026-10-21: latest model, 78 MHz / 100 ms waveform -->
-<!-- refresh 2026-10-22: detection frames with the isolated-pose guard -->
-<!-- refresh 2026-11-05: wording checked, phone clips repaired, overview inset, hover sites -->
-<!-- refresh 2026-11-05 evening: trimmed to current-model results and own scenes -->
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="media/campus-small.webp" media="(max-width: 760px)" as="image">
+  <link rel="preload" href="media/campus.webp" media="(min-width: 761px)" as="image">
+  <noscript><style>
+    .movie video { background: url("media/campus.webp") center/cover; }
+    @media (max-width: 760px) { .movie video { background-image: url("media/campus-small.webp"); } }
+  </style></noscript>
+  <link rel="stylesheet" href="assets/offprint.css">
+  <script defer src="assets/page.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <symbol id="i-upRight" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-downRight" viewBox="0 0 24 24"><path d="m5 5 14 14M19 6v13H6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V3m-8 8 8-8 8 8"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10v10M3 7l9 5 9-5"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h3m2-5v10m5-14v18m5-15v12m4-8v4"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3 3V7"/></symbol>
+  </svg>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="mast">
+    <div class="wrap bar">
+      <a class="brand" href="#top" aria-label="IRS Lab at DGIST, back to top">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/brand/dgist_header_dark.png">
+          <img class="dgist-logo" src="assets/brand/dgist_header_light.png" alt="DGIST" width="580" height="107">
+        </picture>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lab_text_dark.png">
+          <img class="lab-logo" src="assets/brand/lab_text_light.png" alt="IRS Lab" width="1365" height="219">
+        </picture>
+      </a>
+      <nav id="sections" aria-label="On this page">
+        <a href="#airframe">Airframe</a>
+        <a href="#scattering">Scattering</a>
+        <a href="#scenes">Scenes</a>
+        <a href="#signals">Signals</a>
+      </nav>
+      <a class="author" href="https://yunjung-jeong.github.io/cv/">Yunjung Jeong <svg class="icon i-upRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-upRight"/></svg></a>
+      <button type="button" class="menu" aria-label="Toggle navigation" aria-controls="sections" aria-expanded="false" hidden><svg class="icon i-menu" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-menu"/></svg><svg class="icon i-close" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    <div class="intro">
+      <h1>Drone Radar Digital Twin</h1>
+      <p>A ray-traced simulation of how a drone and its surroundings shape a radar echo.</p>
+    </div>
 
-  <div class="page">
-
-  <main id="main" tabindex="-1">
-
-    <header class="site-header">
-      <div class="title-block">
-        <p class="eyebrow"><span class="nb">Research project ·</span> <span class="nb">in progress</span></p>
-        <h1>Sensing Drones with Communication Signals</h1>
-        <p class="subtitle">A ray-traced digital twin of how one radio could detect, track and characterise a drone and its spinning blades.</p>
-      </div>
-      <div class="rail-head">
-        <p class="byline">
-          <span class="author">Yunjung Jeong</span><br>
-          <span class="affiliation">Intelligent Radio Sensing Lab <span class="nb">(IRS Lab), DGIST</span></span>
-        </p>
-        <div class="header-actions">
-          <p class="rail-links">
-            <a class="rail-link rail-link-back" href="https://yunjung-jeong.github.io/cv/">CV</a>
-            <a class="rail-link rail-link-out" href="https://github.com/yunjung-jeong">GitHub</a>
-          </p>
-          <p class="status-lines">
-            <span class="status status-live">Ongoing, unpublished research</span>
-            <span class="status">Simulation results</span>
-          </p>
+    <div class="hero">
+      <figure class="movie" data-clip>
+        <video width="1440" height="810" muted playsinline loop controls preload="none"
+               aria-label="Campus flyover descending toward a drone and a radio in a courtyard" aria-describedby="flight-caption">
+          <source media="(max-width: 760px)" src="media/campus-small.webm" type="video/webm">
+          <source media="(max-width: 760px)" src="media/campus-small.mp4" type="video/mp4">
+          <source src="media/campus.webm" type="video/webm">
+          <source src="media/campus.mp4" type="video/mp4">
+          <a href="media/campus.mp4">View the campus flyover</a>
+        </video>
+        <figcaption class="movie-label"><svg class="icon i-film" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-film"/></svg> Campus flyover</figcaption>
+        <div class="controls" hidden>
+          <button type="button" class="toggle" aria-label="Play flyover"><svg class="icon i-play" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg><svg class="icon i-pause" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+          <span class="time" aria-hidden="true">0:00 / 0:12</span>
+          <input type="range" class="scrub" aria-label="Video position" min="0" max="12" value="0" step="0.1">
+          <button type="button" class="full" aria-label="Enter full screen"><svg class="icon i-expand" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-expand"/></svg><svg class="icon i-fit" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-fit"/></svg></button>
         </div>
-      </div>
-    </header>
-
-    <section id="glance" class="glance" aria-label="Showreel">
-      <figure class="stage">
-        <div class="stage-top">
-          <span class="stage-chip">Simulation</span>
-          <span class="stage-label">One radio tracking a drone, frame by frame</span>
-        </div>
-        <div class="clip clip-hero" data-clip>
-          <video id="clip-crossing" class="clip-video" width="1600" height="544" poster="media/trk_crossing_poster.webp?v=50ee6b95" preload="none" muted loop playsinline controls
-                 data-narrow="media/trk_crossing_narrow" data-narrow-size="1010x1004"
-                 aria-label="Animation, simulated: a range-Doppler map frame by frame with detections and a tracker gate as a drone crosses in front of the radio, next to a range-versus-time plot where the track follows the true range.">
-            <source src="media/trk_crossing.webm?v=26281df1" type="video/webm">
-            <source src="media/trk_crossing.mp4?v=8fcaf336" type="video/mp4">
+        <a class="movie-fallback" href="media/campus.mp4" hidden>Open MP4 <svg class="icon i-upRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-upRight"/></svg></a>
+      </figure>
+      <aside class="insets" aria-label="The drone and its synchronized radar echo">
+        <div class="inset craft" data-loop>
+          <a class="inset-label" href="#airframe"><svg class="icon i-cube" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-cube"/></svg> Drone model <svg class="icon i-downRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-downRight"/></svg></a>
+          <video width="864" height="360" muted playsinline loop preload="none" poster="media/hover.webp"
+                 aria-label="Matrice 4E with its four propellers spinning in sync with the spectrogram">
+            <source src="media/hover.webm" type="video/webm">
+            <source src="media/hover.mp4" type="video/mp4">
           </video>
-          <div class="clip-bar"><span class="clip-badge">8 m/s crossing</span></div>
+          <span class="speed">80× slower</span>
+          <button class="toggle" type="button" aria-label="Play drone and spectrogram" hidden><svg class="icon i-play" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg><svg class="icon i-pause" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
         </div>
-        <figcaption class="stage-cap"><span class="takeaway">A drone crossing at 8&nbsp;m/s, detected and tracked by one radio.</span></figcaption>
+        <a class="inset echo" href="#signals">
+          <span class="inset-label"><svg class="icon i-wave" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-wave"/></svg> Micro-Doppler <svg class="icon i-downRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-downRight"/></svg></span>
+          <span class="trace">
+            <img src="images/signals/hover-strip.png" width="800" height="128" alt="Simulated Doppler shifts from −4 to +4 kHz over 60 ms. Darker blues show stronger blade echoes. The static body return has been removed.">
+            <canvas width="1200" height="384" hidden aria-hidden="true"></canvas>
+          </span>
+          <span class="scale" aria-hidden="true"><span>±4 kHz</span><span class="stamp">0–60 ms</span></span>
+        </a>
+      </aside>
+    </div>
+    <p class="caption" id="flight-caption">The pulse traces the direct radio path. The drone and spectrogram share a 200 ms hover loop, slowed 80×. Removing the static echo reveals the blade motion.</p>
+
+
+    <section class="section split" id="airframe" aria-labelledby="airframe-title">
+      <div class="copy">
+        <p class="key"><span>01</span> Airframe</p>
+        <h2 id="airframe-title">Inside the drone</h2>
+        <p>Start with the shape and materials of a quadcopter. Both affect how much of the radio wave returns.</p>
+        <div class="choices" aria-label="Airframe view" role="group" hidden>
+          <button type="button" aria-pressed="true" aria-controls="model-0">Interior</button>
+          <button type="button" aria-pressed="false" aria-controls="model-1">Rotor</button>
+          <button type="button" aria-pressed="false" aria-controls="model-2">Exterior</button>
+          <button type="button" aria-pressed="false" aria-controls="model-3">Other models</button>
+        </div>
+        <p class="model-note" aria-live="polite" hidden></p>
+      </div>
+      <div class="models">
+        <figure id="model-0">
+          <a class="frame model-frame" href="images/61_model_cutaway.webp" aria-label="Enlarge interior view">
+            <img src="images/61_model_cutaway.webp" alt="Cutaway with the battery, main board, inner metal cover, and antenna ground plate highlighted in color." width="1000" height="837" loading="lazy">
+            <span class="magnify"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg></span>
+          </a>
+          <figcaption>The radio wave can reach parts under the outer shell. The model includes the battery, circuit board, and metal covers.</figcaption>
+        </figure>
+        <figure id="model-1">
+          <div class="frame model-frame" data-loop>
+            <video muted playsinline loop controls preload="none" poster="media/rotor.webp" width="1000" height="1000" aria-label="Close view of a curved propeller blade and its motor hub.">
+              <source src="media/rotor.webm" type="video/webm">
+              <source src="media/rotor.mp4" type="video/mp4">
+            </video>
+            <button class="toggle" type="button" aria-label="Play rotor view" hidden><svg class="icon i-play" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg><svg class="icon i-pause" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+          </div>
+          <figcaption>Each blade curves and twists along its length. As the rotor turns, different parts of the blade move toward or away from the radio.</figcaption>
+        </figure>
+        <figure id="model-2">
+          <div class="frame model-frame" data-loop>
+            <video muted playsinline loop controls preload="none" poster="media/exterior.webp" width="1600" height="900" aria-label="An exterior view of the quadcopter with a camera beneath its nose.">
+              <source src="media/exterior.webm" type="video/webm">
+              <source src="media/exterior.mp4" type="video/mp4">
+            </video>
+            <button class="toggle" type="button" aria-label="Play exterior view" hidden><svg class="icon i-play" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg><svg class="icon i-pause" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+          </div>
+          <figcaption>The arms, motors, camera, and shell offer different reflecting surfaces as the view changes.</figcaption>
+        </figure>
+        <figure id="model-3">
+          <a class="frame model-frame" href="images/airframes.webp" aria-label="Enlarge other models view">
+            <img src="images/airframes.webp" alt="Two smaller folding quadcopters with different arm and motor positions." width="1600" height="351" loading="lazy">
+            <span class="magnify"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg></span>
+          </a>
+          <figcaption>Two smaller folding quadcopters were modeled from published images. Their arm lengths and rotor positions differ.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section split reversed" id="scattering" aria-labelledby="scattering-title">
+      <div class="copy">
+        <p class="key"><span>02</span> Scattering</p>
+        <h2 id="scattering-title">Paths to the radio</h2>
+        <p>The drone scatters an incoming wave in many directions. Some energy returns directly. Some reaches the radio after reflecting off the ground or a building.</p>
+        <p>NVIDIA Sionna RT traces paths through the scene. A physical optics model estimates how the drone’s surfaces scatter the wave. The returning waves add together at the radio.</p>
+      </div>
+      <figure>
+        <div class="rays" data-loop>
+          <video width="1600" height="900" muted playsinline loop controls preload="none" poster="media/rays.webp" aria-label="Incoming radio rays and reflections from a quadcopter">
+            <source src="media/rays.webm" type="video/webm">
+            <source src="media/rays.mp4" type="video/mp4">
+            <a href="media/rays.mp4">Watch the ray simulation</a>
+          </video>
+          <button class="toggle" type="button" aria-label="Play radio rays" hidden><svg class="icon i-play" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg><svg class="icon i-pause" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+        </div>
+        <figcaption class="caption">Orange rays travel from the radio to the body and spinning blades. Short segments show the directions of the reflections.</figcaption>
       </figure>
     </section>
 
-    <nav class="toc" aria-label="On this page">
-      <ol>
-        <li><a href="#about"><span class="toc-label">About</span><span class="leader" aria-hidden="true"></span></a></li>
-        <li><a href="#model"><span class="toc-label">Model</span><span class="leader" aria-hidden="true"></span></a></li>
-        <li><a href="#motion"><span class="toc-label">In motion</span><span class="leader" aria-hidden="true"></span></a></li>
-        <li><a href="#signatures"><span class="toc-label">Signatures</span><span class="leader" aria-hidden="true"></span></a></li>
-        <li><a href="#places"><span class="toc-label">Places</span><span class="leader" aria-hidden="true"></span></a></li>
-        <li><a href="#status"><span class="toc-label">Status</span><span class="leader" aria-hidden="true"></span></a></li>
-      </ol>
-    </nav>
 
-    <section id="about" class="section" aria-labelledby="about-title">
-      <h2 id="about-title">About</h2>
-      <p class="lede">Can one communication radio, listening to the echoes of its own 5G-like signal, detect a drone and read its spinning blades? A ray-traced <em>digital twin</em> built with NVIDIA Sionna RT.</p>
-      <div class="mosaic">
-        <figure class="tile tile-full">
-          <div class="clip" data-clip>
-          <video id="clip-rays" class="clip-video" width="1600" height="900" style="aspect-ratio: 1600 / 900" poster="media/twin_rays_poster.webp?v=4ba4e9e1" preload="none" muted loop playsinline controls
-                 data-narrow="media/twin_rays_narrow" data-narrow-size="960x540"
-                 aria-label="Animation, simulated: a quadcopter model hovers with its rotors turning. Thin orange lines, rays aimed at it from a radio out of view to the lower right, end in small dots where each ray first meets the body, an arm or a blade, and short yellow strokes show each ray bouncing off. As the blades turn, the dots on them move.">
-            <source src="media/twin_rays.webm?v=008359a2" type="video/webm">
-            <source src="media/twin_rays.mp4?v=f46936a5" type="video/mp4">
-          </video>
-          <div class="clip-bar"><span class="clip-badge">Ray tracing</span></div>
+    <section class="section" id="scenes" aria-labelledby="scenes-title">
+      <div class="section-head">
+        <div>
+          <p class="key"><span>03</span> Scenes</p>
+          <h2 id="scenes-title">A campus in 3D</h2>
         </div>
-          <figcaption class="tile-cap"><span class="tile-label">How it works</span> Rays from the radio meet the body and the turning blades, then bounce off.</figcaption>
-        </figure>
+        <p>Windows, roofs, and walkways change the paths a signal can take. The simulation assigns radio properties to surfaces such as glass, metal, concrete, and soil.</p>
       </div>
-    </section>
-
-    <section id="model" class="section" aria-labelledby="model-title">
-      <h2 id="model-title">Model</h2>
-      <div class="mosaic">
-        <figure class="tile tile-full">
-          <div class="clip" data-clip>
-          <video id="clip-turntable" class="clip-video" width="1600" height="900" style="aspect-ratio: 1600 / 900" poster="media/model_turntable_poster.webp?v=48854414" preload="none" muted loop playsinline controls
-                 data-narrow="media/model_turntable_narrow" data-narrow-size="960x540"
-                 aria-label="Animation, simulated scene render: the refined quadcopter model seen from all sides as the view circles once around it, its four two-blade rotors turning slowly; light grey shell and arms, dark motors and camera, teal blades.">
-            <source src="media/model_turntable.webm?v=b027fac8" type="video/webm">
-            <source src="media/model_turntable.mp4?v=afc0a6ce" type="video/mp4">
-          </video>
-          <div class="clip-bar"><span class="clip-badge">Turntable</span></div>
-        </div>
-          <figcaption class="tile-cap"><span class="tile-label">Refined model</span> A commercial quadcopter model, refined in detail; the tracking, detection and signature results on this page use it. Rotor spin slowed for display.</figcaption>
+      <div class="gallery">
+        <figure class="scene" hidden>
+          <a class="frame" href="images/scene/view-1-1600.webp" aria-label="Enlarge scene">
+            <img alt="" width="1600" height="900" loading="lazy" sizes="(max-width: 780px) 92vw, (max-width: 1440px) 64vw, 879px">
+            <span class="magnify"><svg class="icon i-expand" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-expand"/></svg></span>
+          </a>
+          <figcaption aria-live="polite"></figcaption>
         </figure>
-        <figure class="tile tile-half">
-          <div class="clip" data-clip>
-          <video id="clip-rotor" class="clip-video" width="1000" height="1000" style="aspect-ratio: 1000 / 1000" poster="media/model_rotor_poster.webp?v=895f451c" preload="none" muted loop playsinline controls
-                 data-narrow="media/model_rotor_narrow" data-narrow-size="720x720"
-                 aria-label="Animation, simulated scene render: close-up of one front rotor turning on its motor at the end of an arm, with the shell behind it; the teal blade shows its twist as it sweeps past.">
-            <source src="media/model_rotor.webm?v=2c3f8e78" type="video/webm">
-            <source src="media/model_rotor.mp4?v=42f8bbae" type="video/mp4">
-          </video>
-          <div class="clip-bar"><span class="clip-badge">Close-up</span></div>
-        </div>
-          <figcaption class="tile-cap"><span class="tile-label">Rotor</span> A twisted, cambered blade on its tilted motor axis.</figcaption>
-        </figure>
-        <figure class="tile tile-half">
-          <a class="frame" href="images/61_model_cutaway.webp?v=f249dbda" title="Open the full-size image"><picture><img src="images/61_model_cutaway.webp?v=f249dbda" width="1000" height="837" loading="lazy" decoding="async" alt="Render of the refined model from above at the front right, with the right half of the shell removed and the blades hidden: an orange battery, a blue main board on top of it, a yellow inner metal cover beneath and a small light-blue antenna plate in the top turret. A legend names the four parts."></picture></a>
-          <figcaption class="tile-cap"><span class="tile-label">Inside</span> Battery, boards and a metal cover inside the shell.</figcaption>
-        </figure>
-        <figure class="tile tile-full">
-          <a class="frame" href="images/62_airframes_other.webp?v=815f3362" title="Open the full-size image"><picture><source media="(max-width: 56rem)" srcset="images/62_airframes_other_narrow.webp?v=99b7554c" width="900" height="845"><img src="images/62_airframes_other.webp?v=815f3362" width="1600" height="351" loading="lazy" decoding="async" alt="Two renders side by side of smaller folding quadcopter models, light grey with dark motors and teal blades: on the left a model with a rounded body and a large round camera at the front, on the right a model with a slim body and a boxy camera mount under the nose. No markings or text."></picture></a>
-          <figcaption class="tile-cap"><span class="tile-label">Other airframe models</span> Two smaller folding quadcopter models, refined from published imagery.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="motion" class="section" aria-labelledby="motion-title">
-      <h2 id="motion-title">In motion</h2>
-      <div class="mosaic">
-        <figure class="tile tile-full">
-          <div class="clip" data-clip>
-          <video id="clip-flyin" class="clip-video" width="1600" height="544" poster="media/trk_flyin_poster.webp?v=564adf5d" preload="none" muted loop playsinline controls
-                 data-narrow="media/trk_flyin_narrow" data-narrow-size="1010x1004"
-                 aria-label="Animation, simulated: range-Doppler map frames with detections and a tracker gate as a drone flies straight toward the radio from about 50 m to 11 m, next to a range-versus-time plot where the track follows the falling true range.">
-            <source src="media/trk_flyin.webm?v=1c909da2" type="video/webm">
-            <source src="media/trk_flyin.mp4?v=2c8ac0dd" type="video/mp4">
-          </video>
-          <div class="clip-bar"><span class="clip-badge">8 m/s fly-in</span></div>
-        </div>
-          <figcaption class="tile-cap"><span class="tile-label">Fly-in</span> Fly-in from 50&nbsp;m to 11&nbsp;m: the track locks on.</figcaption>
-        </figure>
-        <figure class="tile tile-full">
-          <div class="clip" data-clip>
-          <video id="clip-detect" class="clip-video" width="1600" height="544" poster="media/det_frames_poster.webp?v=82102c8a" preload="none" muted loop playsinline controls
-                 data-narrow="media/det_frames_narrow" data-narrow-size="962x978"
-                 aria-label="Animation, simulated: two range-Doppler maps per frame, one with a drone hovering at 15 m and one with receiver noise only. A red cross marks the drone where it is found at its range, a red circle marks a detection anywhere else, and a line below counts the frames, the finds and the false alarms so far.">
-            <source src="media/det_frames.webm?v=edc7525d" type="video/webm">
-            <source src="media/det_frames.mp4?v=d7830e63" type="video/mp4">
-          </video>
-          <div class="clip-bar"><span class="clip-badge">100 frames</span></div>
-        </div>
-          <figcaption class="tile-cap"><span class="tile-label">Detection</span> A drone hovering at 15 m: 100 frames with and without it.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="signatures" class="section" aria-labelledby="signatures-title">
-      <h2 id="signatures-title">Signatures</h2>
-      <div class="mosaic">
-        <figure class="tile tile-full">
-          <a class="frame" href="images/00_overview.png?v=b18bab95" title="Open the full-size image"><picture><source media="(max-width: 56rem)" srcset="images/00_overview_narrow.png?v=e0e63969" width="900" height="1390"><img src="images/00_overview.png?v=b18bab95" width="1600" height="530" loading="lazy" decoding="async" alt="Three panels. First, a rendered outdoor scene: a blue marker labelled drone hovers in the sky on the left, a pink marker labelled radio sits just above the grey ground on the right, a dashed line of sight joins them, and an inset shows the refined quadcopter model. Second, a range-Doppler heat map in which the drone appears as a column of short bright horizontal dashes at short range. Third, the Doppler spectrum at the drone's range: a comb of evenly spaced sharp peaks on both sides of zero, between two dashed lines."></picture></a>
-          <figcaption class="tile-cap"><span class="tile-label">Overview</span> A hovering drone: scene, range-Doppler map, blade-flash lines.</figcaption>
-        </figure>
-        <figure class="tile tile-half">
-          <a class="frame" href="images/02_range_doppler.png?v=a7e4ce1e" title="Open the full-size image"><picture><img src="images/02_range_doppler.png?v=a7e4ce1e" width="1000" height="760" loading="lazy" decoding="async" alt="Range-Doppler heat map with range on the horizontal axis and Doppler on the vertical axis. A narrow column of evenly spaced bright dashes at the drone's range, strongest near zero Doppler, fades toward the top and bottom; everything else is dark."></picture></a>
-          <figcaption class="tile-cap"><span class="tile-label">Range-Doppler</span> A hovering drone at its range, spread in Doppler by the blades.</figcaption>
-        </figure>
-        <figure class="tile tile-half">
-          <a class="frame" href="images/03_micro_doppler.png?v=2aff27df" title="Open the full-size image"><picture><source media="(max-width: 56rem)" srcset="images/03_micro_doppler_narrow.png?v=fc41edc2" width="900" height="1160"><img src="images/03_micro_doppler.png?v=2aff27df" width="1600" height="1040" loading="lazy" decoding="async" alt="Two stacked Doppler spectra at the drone's range, one with the ground and one in open sky: a comb of evenly spaced narrow peaks on both sides of zero Doppler, strongest near the centre, and the two panels look nearly the same."></picture></a>
-          <figcaption class="tile-cap"><span class="tile-label">Micro-Doppler</span> Blade-flash lines in one observation window, with and without the ground.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="places" class="section" aria-labelledby="places-title">
-      <h2 id="places-title">Places</h2>
-      <div class="mosaic">
-        <figure class="tile tile-full">
-          <div class="clip" data-clip>
-          <video id="clip-campus" class="clip-video" width="1280" height="800" style="aspect-ratio: 1280 / 800" poster="media/campus_flyover_poster.webp?v=b24fcd94" preload="none" muted loop playsinline controls
-                 data-narrow="media/campus_flyover_narrow" data-narrow-size="800x500"
-                 aria-label="Animation, simulated scene render: a slow circling view over a university campus model on hilly terrain, with pale box-shaped buildings around a ring road, grey roads and thin brown walls; the ground is coloured by material: green forest floor on the hills, pale yellow dry ground, light grey built ground and small blue ponds, with a village at the lower edge.">
-            <source src="media/campus_flyover.webm?v=d401ce5d" type="video/webm">
-            <source src="media/campus_flyover.mp4?v=b87bcd12" type="video/mp4">
-          </video>
-          <div class="clip-bar"><span class="clip-badge">Fly-over</span></div>
-        </div>
-          <figcaption class="tile-cap"><span class="tile-label">Our campus</span> DGIST, rebuilt as a ray-traceable scene.</figcaption>
-        </figure>
-        <figure class="tile tile-half">
-          <a class="frame" href="images/70_dgist_campus.webp?v=64d8b7c2" title="Open the full-size image"><picture><img src="images/70_dgist_campus.webp?v=64d8b7c2" width="1600" height="1000" loading="lazy" decoding="async" alt="Oblique render of the campus scene under a pale sky: pale box-shaped buildings inside a ring road, grey roads and thin brown walls; the ground is coloured by material, with green forest floor covering the hills, pale yellow dry ground, light grey built ground around the buildings, a small blue pond and a dense village in the foreground."></picture></a>
-          <figcaption class="tile-cap"><span class="tile-label">How it is built</span> Public national map data give building footprints, roads, walls and bare-earth terrain; building heights are taken from the registers where listed and estimated from storey counts elsewhere; the ground carries radio materials assigned by land-cover class.</figcaption>
-        </figure>
-        <figure class="tile tile-half">
-          <a class="frame" href="images/71_dgist_district.webp?v=2751ba06" title="Open the full-size image"><picture><img src="images/71_dgist_district.webp?v=2751ba06" width="1600" height="1000" loading="lazy" decoding="async" alt="Oblique render of the wider district scene: rows of tall apartment towers and a curved road ring in the middle, an old town on the left and large industrial halls in the foreground; the ground is coloured by material, with pale green-grey rice paddies in the lower left, green forest on the hills, a blue river and ponds, and pale yellow dry ground between the buildings."></picture></a>
-          <figcaption class="tile-cap"><span class="tile-label">District</span> The surrounding district: apartment towers, old town, industrial zone and rice paddies.</figcaption>
-        </figure>
-        <p class="tile-cap" style="grid-column: 1 / -1; margin-top: 0;"><span class="tile-label">Ground colours</span> <span style="white-space: nowrap; margin-right: .9em;"><span aria-hidden="true" style="display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.05em; border: 1px solid rgba(0,0,0,.35); background: rgb(238, 237, 233);"></span>buildings</span><span style="white-space: nowrap; margin-right: .9em;"><span aria-hidden="true" style="display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.05em; border: 1px solid rgba(0,0,0,.35); background: rgb(167, 168, 171);"></span>roads</span><span style="white-space: nowrap; margin-right: .9em;"><span aria-hidden="true" style="display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.05em; border: 1px solid rgba(0,0,0,.35); background: rgb(212, 208, 203);"></span>built ground</span><span style="white-space: nowrap; margin-right: .9em;"><span aria-hidden="true" style="display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.05em; border: 1px solid rgba(0,0,0,.35); background: rgb(231, 228, 195);"></span>dry ground</span><span style="white-space: nowrap; margin-right: .9em;"><span aria-hidden="true" style="display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.05em; border: 1px solid rgba(0,0,0,.35); background: rgb(195, 215, 206);"></span>wet ground / paddies</span><span style="white-space: nowrap; margin-right: .9em;"><span aria-hidden="true" style="display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.05em; border: 1px solid rgba(0,0,0,.35); background: rgb(154, 189, 147);"></span>forest floor</span><span style="white-space: nowrap; margin-right: .9em;"><span aria-hidden="true" style="display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.05em; border: 1px solid rgba(0,0,0,.35); background: rgb(157, 193, 234);"></span>water</span></p>
-        <p class="tile-cap" style="grid-column: 1 / -1; font-size: var(--fs-label); color: var(--ink-muted);">Building data: MOLIT GIS Building Integrated Information (VWorld); NGII 1:5,000 digital topographic map; land cover: Ministry of Climate, Energy and Environment EGIS level-3 land-cover map; terrain comparison: Copernicus DEM GLO-30.</p>
-      </div>
-      <p class="tile-cap" style="margin: var(--s5) 0 var(--s3);"><span class="tile-label">Hover sites</span> The drone above a radio at seven places in the campus and district scenes.</p>
-      <div class="carousel" data-carousel aria-label="Seven hover sites in the campus and district scenes">
-        <div class="car-track" tabindex="0">
-          <figure class="car-item">
-            <a class="frame" href="images/72_site_campus_buildings.webp?v=a9c01fc2" title="Open the full-size image"><img src="images/72_site_campus_buildings_narrow.webp?v=5b13be47" width="900" height="720" loading="lazy" decoding="async" alt="Oblique view from above of the campus scene: long pale box buildings on either side of a passage with patches of dry ground. A pink marker labelled radio sits low in the passage; a blue marker labelled drone hovers higher up, farther along it, joined by a dashed line, with a dotted line down to the ground."></a>
-            <figcaption class="tile-cap"><span class="tile-label">Campus</span> Between research buildings</figcaption>
-          </figure>
-          <figure class="car-item">
-            <a class="frame" href="images/72_site_campus_field.webp?v=cab964de" title="Open the full-size image"><img src="images/72_site_campus_field_narrow.webp?v=bab89d57" width="900" height="720" loading="lazy" decoding="async" alt="Oblique view of the campus sports ground: a flat field inside a thin brown fence, wide paved ground around it, a few buildings at the edges and a stream on the right. The radio marker sits beside the field; the drone marker hovers above the far part of the field, joined by a dashed line, with a dotted line down to the ground."></a>
-            <figcaption class="tile-cap"><span class="tile-label">Campus</span> By the sports ground</figcaption>
-          </figure>
-          <figure class="car-item">
-            <a class="frame" href="images/72_site_tower_street.webp?v=f3e79584" title="Open the full-size image"><img src="images/72_site_tower_street_narrow.webp?v=b206c4ec" width="900" height="720" loading="lazy" decoding="async" alt="Oblique view of a district street: tall slender towers on the left, rows of mid-rise blocks on the right and a wide road junction. The radio marker sits at the edge of the road; the drone marker hovers above the road farther along, joined by a dashed line, with a dotted line down to the ground."></a>
-            <figcaption class="tile-cap"><span class="tile-label">District</span> Street between towers</figcaption>
-          </figure>
-          <figure class="car-item">
-            <a class="frame" href="images/72_site_apartments.webp?v=ea84aca8" title="Open the full-size image"><img src="images/72_site_apartments_narrow.webp?v=57bf68b1" width="900" height="720" loading="lazy" decoding="async" alt="Oblique view of an apartment complex: rows of tall apartment towers on both sides of a road. The radio marker sits low beside the road between the towers; the drone marker hovers higher up the road, joined by a dashed line, with a dotted line down to the ground."></a>
-            <figcaption class="tile-cap"><span class="tile-label">District</span> Apartment towers</figcaption>
-          </figure>
-          <figure class="car-item">
-            <a class="frame" href="images/72_site_industrial.webp?v=1f250bb4" title="Open the full-size image"><img src="images/72_site_industrial_narrow.webp?v=1ff85d30" width="900" height="720" loading="lazy" decoding="async" alt="Oblique view of an industrial area: large low factory halls along a curving road with brown walls and an open yard. The radio marker sits at the edge of the yard; the drone marker hovers over the road beyond it, in front of the halls, joined by a dashed line, with a dotted line down to the ground."></a>
-            <figcaption class="tile-cap"><span class="tile-label">District</span> Industrial halls</figcaption>
-          </figure>
-          <figure class="car-item">
-            <a class="frame" href="images/72_site_village.webp?v=9e7b5e82" title="Open the full-size image"><img src="images/72_site_village_narrow.webp?v=fd064304" width="900" height="720" loading="lazy" decoding="async" alt="Oblique view of an old village: densely packed small houses around an open area, with narrow lanes. The radio marker sits on a lane; the drone marker hovers above the open area beyond the houses, joined by a dashed line, with a dotted line down to the ground."></a>
-            <figcaption class="tile-cap"><span class="tile-label">District</span> Old village</figcaption>
-          </figure>
-          <figure class="car-item">
-            <a class="frame" href="images/72_site_rice_fields.webp?v=b156d1be" title="Open the full-size image"><img src="images/72_site_rice_fields_narrow.webp?v=9a8250ae" width="900" height="720" loading="lazy" decoding="async" alt="Oblique view of flat rice paddies divided by raised field roads with brown edges. The radio marker sits on a field road; the drone marker hovers over a paddy, joined by a dashed line, with a dotted line down to the ground."></a>
-            <figcaption class="tile-cap"><span class="tile-label">District</span> Rice fields</figcaption>
-          </figure>
+        <div class="views">
+          <div class="view-controls" hidden>
+            <span class="counter">01 / 06</span>
+            <button type="button" aria-label="Previous view"><svg class="icon i-left" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-left"/></svg></button>
+            <button type="button" aria-label="Next view"><svg class="icon i-right" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+          </div>
+          <div class="thumbs" role="group" aria-label="Choose a campus view">
+            <a href="images/scene/view-1-1600.webp"><img src="images/scene/view-1-320.webp" alt="Courtyards and lawns between long rows of buildings, seen from above." width="320" height="180" loading="lazy"></a>
+            <a href="images/scene/view-2-1600.webp"><img src="images/scene/view-2-320.webp" alt="A broad paved space beside a tower and a low walkway." width="320" height="180" loading="lazy"></a>
+            <a href="images/scene/view-3-1600.webp"><img src="images/scene/view-3-320.webp" alt="A curved glass facade facing an open courtyard." width="320" height="180" loading="lazy"></a>
+            <a href="images/scene/view-4-1600.webp"><img src="images/scene/view-4-320.webp" alt="Bands of windows and metal panels at street level." width="320" height="180" loading="lazy"></a>
+            <a href="images/scene/view-5-1600.webp"><img src="images/scene/view-5-320.webp" alt="Brick walls and tree-lined roads on a hillside." width="320" height="180" loading="lazy"></a>
+            <a href="images/scene/view-6-1600.webp"><img src="images/scene/view-6-320.webp" alt="Running track and courts beside a long, low building." width="320" height="180" loading="lazy"></a>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="status" class="section" aria-labelledby="status-title">
-      <h2 id="status-title">Status</h2>
-      <div class="note standfirst">
-        <p>Ongoing, unpublished research. All results are simulated with an idealised radio front end; absolute echo levels are not calibrated. The campus and district scenes are our own, built from public map data.</p>
+    <section class="section" id="signals" aria-labelledby="signals-title">
+      <div class="section-head">
+        <div>
+          <p class="key"><span>04</span> Signals</p>
+          <h2 id="signals-title">A hovering drone</h2>
+        </div>
+        <p>The simulated drone hovers 15 meters from a 3.5 GHz FMCW radar. Its body stays at the same range while each blade moves toward and away from the radar.</p>
+      </div>
+      <div class="plots">
+        <figure>
+          <a class="frame plot" href="images/signals/range-doppler.png" aria-label="Enlarge range–Doppler map">
+            <img src="images/signals/range-doppler.png" width="1120" height="720" loading="lazy" alt="A strong return at 15 meters and zero Doppler with weaker echoes above and below it on a 128 ms range–Doppler map.">
+            <span class="magnify"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg></span>
+          </a>
+          <figcaption><strong>Range–Doppler map</strong>The body produces a strong echo at zero Doppler. The fainter bands above and below it come from the blades. The map spans 128 ms.</figcaption>
+        </figure>
+        <figure>
+          <a class="frame plot" href="images/signals/micro-doppler.png" aria-label="Enlarge micro-Doppler spectrogram and Doppler profile">
+            <img src="images/signals/micro-doppler.png" width="1200" height="720" loading="lazy" alt="Time–frequency plot of four spinning rotors over 60 ms and the Doppler profile for the full 200 ms observation. The static echo has been removed.">
+            <span class="magnify"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg></span>
+          </a>
+          <figcaption><strong>Micro-Doppler</strong>Removing the static echo reveals the repeating flashes from four rotors. The plot on the left shows 60 ms of motion. The profile on the right uses the full 200 ms.</figcaption>
+        </figure>
+      </div>
+      <div class="waveforms">
+        <h3>Waveforms</h3>
+        <p>The simulation can use a continuous tone, a frequency sweep (FMCW), or a train of pulses. A 5G-like OFDM waveform also lets one radio combine communication and sensing (ISAC).</p>
       </div>
     </section>
 
+    <section class="about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">About the project</h2>
+      <div>
+        <p>Ongoing research by <a href="https://yunjung-jeong.github.io/cv/">Yunjung Jeong</a> at the Intelligent Radio Sensing Lab, DGIST.</p>
+        <p>All radar signals shown here are simulated with an idealized receiver. Absolute echo levels have yet to be calibrated against measurements.</p>
+        <details>
+          <summary>Scene sources and assumptions</summary>
+          <p>The campus model draws on building plans and records, terrain and road surveys, public maps, aerial imagery, and photographs. Some dimensions and surface finishes are estimates. Trees, textures, and lighting in the renders illustrate the setting.</p>
+          <p>The drone, mast, and pulse illustrate the experiment. The pulse color and speed are visual guides. They do not encode received power or travel time.</p>
+          <p>Map and terrain sources include © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Copernicus DEM, MOLIT building data via VWorld, NGII topographic maps, and EGIS land cover.</p>
+        </details>
+      </div>
+    </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="imprint">
-      <p class="imprint-name">Yunjung Jeong · Intelligent Radio Sensing Lab (IRS Lab), DGIST</p>
-      <p class="imprint-links"><a href="https://yunjung-jeong.github.io/cv/">Back to CV</a> · <a href="https://github.com/yunjung-jeong">GitHub</a> · Last updated November 2026</p>
-      <p class="copyright">© 2026 Yunjung Jeong. All rights reserved.</p>
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Yunjung Jeong</span>
+      <a href="https://yunjung-jeong.github.io/cv/">CV <svg class="icon i-upRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-upRight"/></svg></a>
+      <a href="https://github.com/yunjung-jeong">GitHub <svg class="icon i-upRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-upRight"/></svg></a>
+      <a href="#top">Back to top <svg class="icon i-up" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-up"/></svg></a>
     </div>
   </footer>
-
-  </div>
-
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full-size image" hidden>
-    <button class="lightbox-close" type="button" aria-label="Close the full-size image">Close</button>
-    <img class="lightbox-img" alt="">
-    <p class="lightbox-cap"></p>
-  </div>
+  <dialog id="lightbox" aria-label="Enlarged image">
+    <form method="dialog">
+      <button type="button" class="zoom-toggle" aria-label="Zoom in"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg><svg class="icon i-fit" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-fit"/></svg></button>
+      <button type="submit" aria-label="Close enlarged image" autofocus><svg class="icon i-close" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+    </form>
+    <figure>
+      <div class="viewport"><img alt=""></div>
+      <figcaption></figcaption>
+    </figure>
+  </dialog>
 </body>
 </html>

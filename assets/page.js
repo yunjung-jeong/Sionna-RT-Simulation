@@ -1,233 +1,364 @@
-/* Page behaviour for the visual layer. Optional: without it the page is complete (videos keep their native controls,
-   every environment card is shown in turn, images open as plain links).
-   - clips: play while on screen, pause off screen, one play/pause button each; no autoplay with reduced motion;
-   - environment viewer (if present): one card at a time, chosen from a row of tabs built from the card titles;
-   - carousel: previous / next buttons for the horizontally scrolling row of surroundings;
-   - lightbox: figure images open full size over the page (Esc, the button or a click outside closes it);
-   - reveal: figures fade in as they scroll into view (skipped with reduced motion). */
-(function () {
+/* The page also works with plain links, native video controls, and no script. */
+(() => {
   'use strict';
 
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var hasIO = 'IntersectionObserver' in window;
-
-  /* ------------------------------------------------------------ clips */
-  var phone = window.matchMedia && window.matchMedia('(max-width: 40rem)').matches;
-
-  Array.prototype.forEach.call(document.querySelectorAll('[data-clip]'), function (box) {
-    var v = box.querySelector('video');
-    if (!v) return;
-    // Phones get the stacked cut of the same frames (panels one above the other), chosen once at load.
-    var nb = v.getAttribute('data-narrow'), ns = (v.getAttribute('data-narrow-size') || '').split('x');
-    if (phone && nb && ns.length === 2) {
-      var srcs = v.querySelectorAll('source');
-      if (srcs[0]) srcs[0].src = nb + '.webm';
-      if (srcs[1]) srcs[1].src = nb + '.mp4';
-      v.poster = nb + '_poster.webp';
-      v.width = +ns[0]; v.height = +ns[1];
-      v.style.aspectRatio = ns[0] + ' / ' + ns[1];
-      v.load();
+  const bar = document.querySelector('.bar');
+  const menu = bar.querySelector('.menu');
+  const nav = bar.querySelector('nav');
+  function changeMenu(open) {
+    bar.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+  }
+  menu.hidden = false;
+  bar.classList.add('enhanced');
+  menu.addEventListener('click', () => changeMenu(!bar.classList.contains('open')));
+  nav.addEventListener('click', () => changeMenu(false));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && bar.classList.contains('open')) {
+      changeMenu(false);
+      menu.focus();
     }
-    if (reduce || !hasIO) return;            // native controls stay; the viewer starts it
-
-    v.removeAttribute('controls');
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'clip-toggle';
-    (box.querySelector('.clip-bar') || box).appendChild(btn);
-    var userPaused = false;
-
-    function sync() {
-      var playing = !v.paused && !v.ended;
-      btn.setAttribute('aria-label', playing ? 'Pause the animation' : 'Play the animation');
-      btn.setAttribute('data-state', playing ? 'playing' : 'paused');
-      btn.textContent = playing ? 'Pause' : 'Play';
-    }
-    function play() { var p = v.play(); if (p && p.catch) p.catch(function () { sync(); }); }
-
-    btn.addEventListener('click', function () {
-      if (v.paused) { userPaused = false; play(); } else { userPaused = true; v.pause(); }
-    });
-    v.addEventListener('play', sync);
-    v.addEventListener('pause', sync);
-    sync();
-
-    new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting && e.intersectionRatio >= 0.35) { if (!userPaused) play(); }
-        else if (!v.paused) v.pause();
-      });
-    }, { threshold: [0, 0.35, 0.7] }).observe(v);
   });
 
-  /* ------------------------------------------------------------ environment viewer */
-  Array.prototype.forEach.call(document.querySelectorAll('[data-env-viewer]'), function (viewer) {
-    var cards = Array.prototype.slice.call(viewer.querySelectorAll('.env-card'));
-    if (cards.length < 2) return;
-    viewer.classList.add('is-tabbed');
+  const movie = document.querySelector('[data-clip]');
+  const video = movie.querySelector('video');
+  const controls = movie.querySelector('.controls');
+  const toggle = controls.querySelector('.toggle');
+  const full = controls.querySelector('.full');
+  const time = controls.querySelector('.time');
+  const scrub = controls.querySelector('.scrub');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const connection = navigator.connection;
+  const saveData = Boolean(connection && connection.saveData);
+  let auto = !reduced.matches && !saveData;
+  let desired = auto;
+  let visible = false;
+  let dragging = false;
+  let resume = false;
 
-    var bar = document.createElement('div');
-    bar.className = 'env-tabs';
-    var tabs = [];
-    var lastGroup = null;
-    var row = null;
+  // Restrict downloads on phones. Video source media queries select the corresponding codec pair.
+  video.poster = matchMedia('(max-width: 760px)').matches ? 'media/campus-small.webp' : 'media/campus.webp';
+  const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 
-    cards.forEach(function (card, i) {
-      var g = card.getAttribute('data-group') || '';
-      if (g !== lastGroup) {
-        var grp = document.createElement('div');
-        grp.className = 'env-tab-group';
-        var lab = document.createElement('p');
-        lab.className = 'env-tab-group-label';
-        lab.id = 'env-group-' + i;
-        lab.textContent = g;
-        row = document.createElement('div');
-        row.className = 'env-tab-row';
-        row.setAttribute('role', 'tablist');
-        row.setAttribute('aria-labelledby', lab.id);
-        grp.appendChild(lab);
-        grp.appendChild(row);
-        bar.appendChild(grp);
-        lastGroup = g;
-      }
-      var name = card.querySelector('.env-name');
-      var t = document.createElement('button');
-      t.type = 'button';
-      t.className = 'env-tab';
-      t.id = 'tab-' + card.id;
-      t.setAttribute('role', 'tab');
-      t.setAttribute('aria-controls', card.id);
-      t.textContent = name ? name.textContent.split(':')[0] : ('Card ' + (i + 1));
-      card.setAttribute('role', 'tabpanel');
-      card.setAttribute('aria-labelledby', t.id);
-      t.addEventListener('click', function () { select(i, true); });
-      t.addEventListener('keydown', function (e) {
-        var k = e.key, n = null;
-        if (k === 'ArrowRight' || k === 'ArrowDown') n = (i + 1) % cards.length;
-        else if (k === 'ArrowLeft' || k === 'ArrowUp') n = (i - 1 + cards.length) % cards.length;
-        else if (k === 'Home') n = 0;
-        else if (k === 'End') n = cards.length - 1;
-        if (n !== null) { e.preventDefault(); select(n, true); tabs[n].focus(); }
-      });
-      row.appendChild(t);
-      tabs.push(t);
-    });
-
-    var nav = document.createElement('div');
-    nav.className = 'env-step';
-    var prev = document.createElement('button');
-    var next = document.createElement('button');
-    prev.type = next.type = 'button';
-    prev.className = 'env-step-btn env-prev';
-    next.className = 'env-step-btn env-next';
-    prev.setAttribute('aria-label', 'Previous environment');
-    next.setAttribute('aria-label', 'Next environment');
-    prev.textContent = 'Previous';
-    next.textContent = 'Next';
-    var count = document.createElement('span');
-    count.className = 'env-count';
-    count.setAttribute('aria-live', 'polite');
-    nav.appendChild(prev); nav.appendChild(count); nav.appendChild(next);
-
-    viewer.insertBefore(bar, cards[0]);
-    viewer.appendChild(nav);
-
-    var current = -1;
-    function select(i, user) {
-      if (i === current) return;
-      current = i;
-      cards.forEach(function (c, j) {
-        var on = j === i;
-        c.hidden = !on;
-        if (on && user && !reduce) { c.classList.remove('is-entering'); void c.offsetWidth; c.classList.add('is-entering'); }
-        tabs[j].setAttribute('aria-selected', on ? 'true' : 'false');
-        tabs[j].tabIndex = on ? 0 : -1;
-      });
-      count.textContent = (i + 1) + ' / ' + cards.length;
-    }
-    prev.addEventListener('click', function () { select((current - 1 + cards.length) % cards.length, true); });
-    next.addEventListener('click', function () { select((current + 1) % cards.length, true); });
-
-    var start = 0;
-    cards.forEach(function (c, j) { if (location.hash === '#' + c.id) start = j; });
-    select(start, false);
-  });
-
-  /* ------------------------------------------------------------ carousel buttons */
-  Array.prototype.forEach.call(document.querySelectorAll('[data-carousel]'), function (car) {
-    var track = car.querySelector('.car-track');
-    if (!track) return;
-    var nav = document.createElement('div');
-    nav.className = 'car-nav';
-    [['\u2190', 'Previous surroundings', -1], ['\u2192', 'Next surroundings', 1]].forEach(function (b) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'car-btn';
-      btn.textContent = b[0];
-      btn.setAttribute('aria-label', b[1]);
-      btn.addEventListener('click', function () {
-        var item = track.querySelector('.car-item');
-        var step = item ? item.getBoundingClientRect().width + 18 : track.clientWidth * 0.8;
-        track.scrollBy({ left: b[2] * step, behavior: reduce ? 'auto' : 'smooth' });
-      });
-      nav.appendChild(btn);
-    });
-    car.appendChild(nav);
-  });
-
-  /* ------------------------------------------------------------ lightbox */
-  var box = document.getElementById('lightbox');
-  if (box) {
-    var big = box.querySelector('.lightbox-img');
-    var cap = box.querySelector('.lightbox-cap');
-    var closeBtn = box.querySelector('.lightbox-close');
-    var opener = null;
-
-    function close() {
-      box.hidden = true;
-      document.documentElement.classList.remove('has-lightbox');
-      big.removeAttribute('src');
-      if (opener) opener.focus();
-    }
-    function open(a) {
-      var img = a.querySelector('img');
-      opener = a;
-      big.src = (img && img.currentSrc) || a.getAttribute('href');
-      big.alt = img ? img.alt : '';
-      var fig = a.closest('figure');
-      var tk = fig && fig.querySelector('.takeaway, .scene-name');
-      cap.textContent = tk ? tk.textContent : '';
-      box.hidden = false;
-      document.documentElement.classList.add('has-lightbox');
-      closeBtn.focus();
-    }
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a.frame');
-      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-      e.preventDefault();
-      open(a);
-    });
-    box.addEventListener('click', function (e) { if (e.target === box || e.target === closeBtn) close(); });
-    document.addEventListener('keydown', function (e) {
-      if (box.hidden) return;
-      if (e.key === 'Escape') close();
-      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }   // one control: keep focus in the dialog
+  function updateTime() {
+    const duration = Number.isFinite(video.duration) ? video.duration : 12;
+    const position = dragging ? scrub.valueAsNumber : video.currentTime;
+    scrub.max = duration;
+    if (!dragging) scrub.value = position;
+    time.textContent = clock(position) + ' / ' + clock(duration);
+    scrub.setAttribute('aria-valuetext', time.textContent);
+    scrub.style.setProperty('--progress', (100 * position / duration) + '%');
+  }
+  function updateState() {
+    const running = !video.paused && !video.ended;
+    movie.classList.toggle('playing', running);
+    toggle.setAttribute('aria-label', running ? 'Pause flyover' : 'Play flyover');
+  }
+  function play() {
+    const request = video.play();
+    if (request) request.catch(error => {
+      if (error.name !== 'AbortError') desired = false;
+      updateState();
     });
   }
+  function choosePlayback() {
+    auto = false;
+    desired = video.paused;
+    if (desired) play();
+    else video.pause();
+  }
+  function visibility() {
+    if (!visible || document.hidden) video.pause();
+    else if (desired && !dragging) play();
+  }
+  function onPreference() {
+    if (reduced.matches && auto) {
+      auto = false;
+      desired = false;
+      video.pause();
+    }
+  }
+  function videoFailed() {
+    video.pause();
+    desired = false;
+    controls.hidden = true;
+    movie.querySelector('.movie-fallback').hidden = false;
+  }
+  video.addEventListener('error', videoFailed);
+  video.querySelector('source:last-of-type').addEventListener('error', videoFailed);
+  video.addEventListener('click', choosePlayback);
+  toggle.addEventListener('click', choosePlayback);
+  for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, updateState);
+  for (const event of ['timeupdate', 'loadedmetadata', 'seeked']) video.addEventListener(event, updateTime);
+  scrub.addEventListener('pointerdown', () => {
+    dragging = true;
+    resume = !video.paused;
+    video.pause();
+  });
+  function finishSeek() {
+    if (!dragging) return;
+    dragging = false;
+    if (resume && visible && !document.hidden) play();
+  }
+  window.addEventListener('pointerup', finishSeek);
+  window.addEventListener('pointercancel', finishSeek);
+  scrub.addEventListener('input', () => {
+    const target = scrub.valueAsNumber;
+    if (!video.readyState) {
+      video.addEventListener('loadedmetadata', () => { video.currentTime = target; }, {once: true});
+      video.preload = 'metadata';
+    } else video.currentTime = target;
+    updateTime();
+  });
+  function updateFullscreen() {
+    full.setAttribute('aria-label', document.fullscreenElement === movie || movie.classList.contains('expanded')
+      ? 'Exit full screen' : 'Enter full screen');
+  }
+  full.addEventListener('click', async () => {
+    if (document.fullscreenElement === movie) return document.exitFullscreen();
+    if (movie.requestFullscreen && document.fullscreenEnabled) {
+      try { await movie.requestFullscreen(); return; } catch { /* use the inline view */ }
+    }
+    if (video.webkitEnterFullscreen && video.readyState) {
+      video.webkitEnterFullscreen();
+      return;
+    }
+    movie.classList.toggle('expanded');
+    updateFullscreen();
+  });
+  document.addEventListener('fullscreenchange', updateFullscreen);
+  document.addEventListener('keydown', event => {
+    if (!movie.classList.contains('expanded')) return;
+    if (event.key === 'Escape') {
+      movie.classList.remove('expanded');
+      updateFullscreen();
+      full.focus();
+    }
+    if (event.key === 'Tab') {
+      if (event.shiftKey && document.activeElement === toggle) { event.preventDefault(); full.focus(); }
+      if (!event.shiftKey && document.activeElement === full) { event.preventDefault(); toggle.focus(); }
+    }
+  });
+  if (reduced.addEventListener) reduced.addEventListener('change', onPreference);
+  document.addEventListener('visibilitychange', visibility);
+  video.controls = false;
+  controls.hidden = false;
+  updateState();
+  updateTime();
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+      visibility();
+    }, { threshold: [0, 0.25] }).observe(movie);
+  } else visible = true;
 
-  /* ------------------------------------------------------------ reveal */
-  if (!reduce && hasIO) {
-    var items = document.querySelectorAll('main .section > figure, main .section > .fig-pair, main .scene-cards, main .stats li, main .env-viewer, main .mosaic > .tile, main .carousel');
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
-    Array.prototype.forEach.call(items, function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight) return;    // already on screen: no fade
-      el.classList.add('reveal');
-      io.observe(el);
+  // Each of the 800 video frames corresponds to one 0.25 ms spectrogram column.
+  const rotor = document.querySelector('.craft video');
+  const strip = document.querySelector('.trace img');
+  const trace = document.querySelector('.trace canvas');
+  const stamp = document.querySelector('.stamp');
+  const ctx = trace.getContext('2d');
+  let frame = -1;
+  function drawTrace(seconds) {
+    if (!ctx || !strip.naturalWidth || !Number.isFinite(seconds)) return;
+    const index = Math.max(0, Math.min(799, Math.floor(seconds * 50 + 0.00001)));
+    if (index === frame) return;
+    frame = index;
+    // Center a 60 ms view on the displayed pose, wrapping the periodic signal.
+    const x = trace.width / 2;
+    const dx = trace.width / 240;
+    const origin = x - (index + 0.5) * dx;
+    for (const start of [origin - 800 * dx, origin, origin + 800 * dx]) {
+      ctx.drawImage(strip, start, 0, 800 * dx, trace.height);
+    }
+    ctx.fillStyle = '#ffffffbd';
+    ctx.fillRect(x - 6, 0, 12, trace.height);
+    ctx.fillStyle = '#e8722a';
+    ctx.fillRect(x - 3.5, 0, 7, trace.height);
+    ctx.beginPath();
+    ctx.moveTo(x - 19, 0);
+    ctx.lineTo(x + 19, 0);
+    ctx.lineTo(x, 28);
+    ctx.fill();
+    trace.hidden = false;
+    trace.dataset.frame = index;
+    stamp.textContent = (index / 4).toFixed(2) + ' ms';
+  }
+  const callbacks = typeof rotor.requestVideoFrameCallback === 'function';
+  let next;
+  function followFrame(now, metadata) {
+    drawTrace(metadata ? metadata.mediaTime : rotor.currentTime);
+    if (!rotor.paused) scheduleFrame();
+  }
+  function scheduleFrame() {
+    next = callbacks ? rotor.requestVideoFrameCallback(followFrame) : requestAnimationFrame(followFrame);
+  }
+  function cancelFrame() {
+    if (next === undefined) return;
+    if (callbacks) rotor.cancelVideoFrameCallback(next);
+    else cancelAnimationFrame(next);
+  }
+  rotor.addEventListener('playing', () => {
+    cancelFrame();
+    drawTrace(rotor.currentTime);
+    scheduleFrame();
+  });
+  rotor.addEventListener('pause', () => {
+    cancelFrame();
+    if (rotor.readyState >= 2) drawTrace(rotor.currentTime);
+  });
+  rotor.addEventListener('seeked', () => drawTrace(rotor.currentTime));
+  strip.addEventListener('load', () => {
+    if (!rotor.paused) drawTrace(rotor.currentTime);
+  });
+
+  // Play only visible clips. A manual pause survives scrolling and tab switches.
+  document.querySelectorAll('[data-loop]').forEach(box => {
+    const clip = box.querySelector('video');
+    const button = box.querySelector('button');
+    const name = button.getAttribute('aria-label').slice(5);
+    let inView = false;
+    let wanted = !reduced.matches && !saveData;
+    clip.controls = false;
+    clip.muted = true;
+    button.hidden = false;
+    function reflect() {
+      box.classList.toggle('playing', !clip.paused);
+      button.setAttribute('aria-label', (clip.paused ? 'Play ' : 'Pause ') + name);
+    }
+    function refresh() {
+      if (!inView || document.hidden || !wanted) clip.pause();
+      else if (clip.paused) clip.play().catch(reflect);
+    }
+    function toggleLoop() {
+      wanted = clip.paused;
+      if (wanted) inView = true;
+      refresh();
+    }
+    button.addEventListener('click', toggleLoop);
+    clip.addEventListener('click', toggleLoop);
+    clip.addEventListener('play', reflect);
+    clip.addEventListener('pause', reflect);
+    clip.addEventListener('error', () => {
+      button.hidden = true;
+      clip.style.background = 'center / contain no-repeat url("' + clip.poster + '")';
+    });
+    document.addEventListener('visibilitychange', refresh);
+    if (reduced.addEventListener) reduced.addEventListener('change', () => {
+      wanted = !reduced.matches && !saveData;
+      refresh();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+        refresh();
+      }, { threshold: [0, 0.25] }).observe(box);
+    } else {
+      inView = true;
+      refresh();
+    }
+  });
+
+  const models = Array.from(document.querySelectorAll('.models figure'));
+  const chooser = document.querySelector('.choices');
+  const note = document.querySelector('.model-note');
+  const choices = Array.from(chooser.querySelectorAll('button'));
+  function showModel(index) {
+    models.forEach((panel, i) => {
+      panel.hidden = i !== index;
+      choices[i].setAttribute('aria-pressed', String(i === index));
+      const caption = panel.querySelector('figcaption');
+      caption.hidden = true;
+      if (i === index) note.textContent = caption.textContent;
     });
   }
+  choices.forEach((button, i) => button.addEventListener('click', () => showModel(i)));
+  chooser.hidden = note.hidden = false;
+  showModel(0);
+
+  const gallery = document.querySelector('.gallery');
+  const thumbs = Array.from(gallery.querySelectorAll('.thumbs a'));
+  const stage = gallery.querySelector('.scene');
+  const stageLink = stage.querySelector('a');
+  const photo = stage.querySelector('img');
+  const counter = gallery.querySelector('.counter');
+  const arrows = gallery.querySelector('.view-controls');
+  let selected = 0;
+  const twoDigits = n => String(n).padStart(2, '0');
+
+  function showScene(index) {
+    selected = (index + thumbs.length) % thumbs.length;
+    const chosen = thumbs[selected];
+    for (const thumb of thumbs) {
+      if (thumb === chosen) thumb.setAttribute('aria-current', 'true');
+      else thumb.removeAttribute('aria-current');
+    }
+    const fullSize = chosen.getAttribute('href');
+    stageLink.href = fullSize;
+    photo.alt = chosen.querySelector('img').alt;
+    photo.srcset = fullSize.replace('-1600.', '-832.') + ' 832w, ' + fullSize + ' 1600w';
+    photo.src = fullSize;
+    stage.querySelector('figcaption').textContent = photo.alt;
+    counter.textContent = twoDigits(selected + 1) + ' / ' + twoDigits(thumbs.length);
+  }
+
+  const plainClick = e => !e.shiftKey && !e.metaKey && !e.altKey && !e.ctrlKey && e.button === 0;
+  thumbs.forEach((link, index) => {
+    link.addEventListener('click', event => {
+      if (!plainClick(event)) return;
+      event.preventDefault();
+      showScene(index);
+    });
+  });
+  arrows.querySelectorAll('button').forEach((button, i) => {
+    button.addEventListener('click', () => showScene(selected + (i ? 1 : -1)));
+  });
+  gallery.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    showScene(selected + (event.key === 'ArrowLeft' ? -1 : 1));
+    if (thumbs.includes(event.target)) thumbs[selected].focus();
+  });
+  stage.hidden = arrows.hidden = false;
+  gallery.classList.add('enhanced');
+  showScene(0);
+
+  const viewer = document.querySelector('#lightbox');
+  if (!viewer.showModal) return;
+  const image = viewer.querySelector('img');
+  const caption = viewer.querySelector('figcaption');
+  const viewport = viewer.querySelector('.viewport');
+  const zoom = viewer.querySelector('.zoom-toggle');
+  function changeZoom(enlarge, x = 0.5, y = 0.5) {
+    viewer.classList.toggle('zoomed', enlarge);
+    zoom.setAttribute('aria-label', enlarge ? 'Fit to screen' : 'Zoom in');
+    viewport.scrollLeft = x * image.clientWidth - viewport.clientWidth / 2;
+    viewport.scrollTop = y * image.clientHeight - viewport.clientHeight / 2;
+  }
+  zoom.addEventListener('click', () => changeZoom(!viewer.classList.contains('zoomed')));
+  image.addEventListener('click', event => {
+    const rect = image.getBoundingClientRect();
+    changeZoom(!viewer.classList.contains('zoomed'),
+      (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+  });
+  let opener;
+  document.querySelectorAll('a.frame').forEach(link => {
+    link.addEventListener('click', event => {
+      if (!plainClick(event)) return;
+      event.preventDefault();
+      opener = link;
+      image.src = link.href;
+      image.alt = link.querySelector('img').alt;
+      caption.textContent = image.alt;
+      viewer.showModal();
+    });
+  });
+  viewer.addEventListener('click', event => {
+    if (event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('close', () => {
+    changeZoom(false);
+    image.removeAttribute('src');
+    opener?.focus({ preventScroll: true });
+  });
 })();
