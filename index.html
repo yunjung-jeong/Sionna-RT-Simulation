@@ -259,28 +259,62 @@
     </section>
 
     <section class="section" id="signals" aria-labelledby="signals-title">
-      <div class="section-head">
-        <div>
-          <p class="key"><span>04</span> Signals</p>
-          <h2 id="signals-title">A hovering drone</h2>
+      <div class="scenarios" role="group" aria-label="Radar signals" aria-roledescription="carousel">
+        <div class="section-head" aria-live="polite" aria-atomic="true">
+          <div>
+            <p class="key"><span>04</span> Signals</p>
+            <h2 id="signals-title">Hover</h2>
+          </div>
+          <p>At 15 m, a 3.5 GHz radar sees a steady body echo and flashes from the blades.</p>
         </div>
-        <p>The simulated drone hovers 15 meters from a 3.5 GHz FMCW radar. Its body stays at the same range while each blade moves toward and away from the radar.</p>
-      </div>
-      <div class="plots">
-        <figure>
-          <a class="frame plot" href="images/signals/range-doppler.png" aria-label="Enlarge range–Doppler map">
-            <img src="images/signals/range-doppler.png" width="1120" height="720" loading="lazy" alt="A strong return at 15 meters and zero Doppler with weaker echoes above and below it on a 128 ms range–Doppler map.">
-            <span class="magnify"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg></span>
-          </a>
-          <figcaption><strong>Range–Doppler map</strong>The body produces a strong echo at zero Doppler. The fainter bands above and below it come from the blades. The map spans 128 ms.</figcaption>
-        </figure>
-        <figure>
-          <a class="frame plot" href="images/signals/micro-doppler.png" aria-label="Enlarge micro-Doppler spectrogram and Doppler profile">
-            <img src="images/signals/micro-doppler.png" width="1200" height="720" loading="lazy" alt="Time–frequency plot of four spinning rotors over 60 ms and the Doppler profile for the full 200 ms observation. The static echo has been removed.">
-            <span class="magnify"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg></span>
-          </a>
-          <figcaption><strong>Micro-Doppler</strong>Removing the static echo reveals the repeating flashes from four rotors. The plot on the left shows 60 ms of motion. The profile on the right uses the full 200 ms.</figcaption>
-        </figure>
+        <div class="plots">
+          <figure class="motion" hidden>
+            <div class="plot">
+              <span class="slowdown">20× slower</span>
+              <canvas width="680" height="340" role="img" aria-label="Matrice 4E hovering"></canvas>
+              <svg class="radar" aria-hidden="true" viewBox="0 0 56 56" hidden>
+                <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.6">
+                  <path d="M5 50h26M12 50l5-17 6 17M27 37A18 18 0 0 1 9 11Z" fill="currentColor"/>
+                  <path d="M17 25l11-9M35 13a10 10 0 0 1 4 11m1-17a17 17 0 0 1 5 20m1-25a24 24 0 0 1 5 28"/>
+                </g>
+              </svg>
+              <span class="distance" aria-hidden="true" hidden></span>
+              <span class="angles" aria-hidden="true" hidden><span>From below</span><span>Near level</span></span>
+            </div>
+            <figcaption><strong>Drone motion</strong></figcaption>
+          </figure>
+          <figure class="signal-loop" data-loop>
+            <div class="plot">
+              <video width="1200" height="720" muted playsinline loop preload="none" controls
+                     poster="images/signals/hover-poster.png" aria-label="Hover micro-Doppler with the body echo removed">
+                <source src="media/signals/hover.webm" type="video/webm">
+                <source src="media/signals/hover.mp4" type="video/mp4">
+              </video>
+            </div>
+            <figcaption>
+              <strong>Micro-Doppler</strong>
+              <button type="button" class="toggle" aria-label="Play micro-Doppler animation" hidden>
+                <svg class="icon i-play" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg>
+                <svg class="icon i-pause" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pause"/></svg>
+              </button>
+            </figcaption>
+          </figure>
+          <figure>
+            <a class="frame plot" href="images/signals/hover-range.png" aria-label="Enlarge hover range–Doppler map">
+              <picture>
+                <source srcset="images/signals/hover-range.webp" type="image/webp">
+                <img src="images/signals/hover-range.png" width="1120" height="720" loading="lazy" alt="The body echo lies at zero Doppler, with weaker bands above and below it.">
+              </picture>
+              <span class="magnify"><svg class="icon i-zoom" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-zoom"/></svg></span>
+            </a>
+            <figcaption><strong>Range–Doppler map</strong></figcaption>
+          </figure>
+        </div>
+        <div class="view-controls" hidden>
+          <span class="counter">01 / 05</span>
+          <button type="button" aria-label="Previous scenario"><svg class="icon i-left" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-left"/></svg></button>
+          <button type="button" aria-label="Next scenario"><svg class="icon i-right" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+        </div>
       </div>
       <div class="waveforms">
         <h3>Waveforms</h3>

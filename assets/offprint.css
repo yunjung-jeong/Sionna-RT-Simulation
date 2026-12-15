@@ -304,13 +304,52 @@ h2 { font-size: clamp(2.05rem, 3.34vw, 3.6rem); }
 .view-controls button { border-radius: 50%; border: 1px solid var(--edge); }
 .view-controls button:hover { background: var(--hover); }
 .counter { font: 500 .97rem var(--mono); margin-right: auto; }
-.plots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3%; }
-.plot { overflow: visible; background: white; border: 1px solid var(--rule); padding: 12px; aspect-ratio: 1.55; }
-.plot img { height: 100%; object-fit: contain; }
-.plot .magnify { right: 0; bottom: -22px; transform: translateY(100%); width: 38px; height: 38px; box-shadow: none; color: var(--accent); background: var(--plate); }
-.plots figcaption { margin-top: 23px; max-width: 52ch; font-size: 1rem; text-wrap: pretty; }
+/* Signals */
+.plots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.7%; }
+.plots:has(.motion:not([hidden])) { grid-template-columns: .94fr 1.36fr 1fr; }
+.plots figure { display: flex; flex-direction: column; min-width: 0; }
+.plots .motion .plot { background: #f2f6fb; }
+.motion canvas { width: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.motion .radar { position: absolute; width: 10%; left: 2.7%; top: 50%; transform: translateY(-50%); color: #00418f; }
+.slowdown, .distance, .angles {
+  position: absolute;
+  font-size: clamp(.73rem, 1vw, .91rem);
+  font-weight: 650;
+  color: #455863;
+  font-variant-numeric: tabular-nums;
+}
+.slowdown { left: 5%; top: 6%; }
+.distance { bottom: 6%; right: 5%; }
+.angles { display: flex; justify-content: space-around; width: 100%; bottom: 6%; }
+.signal-loop .plot { aspect-ratio: 1.61; }
+.plots .plot {
+  position: relative;
+  overflow: visible;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: clamp(6px, .8vw, 12px);
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+}
+.plot picture { display: block; width: 100%; }
+.plot img, .plot video { width: 100%; height: auto; object-fit: contain; }
+.plots figcaption { display: flex; align-items: center; min-height: 44px; margin-top: 12px; }
 .plots strong, h3, .about h2 { font-size: clamp(1.24rem, 1.65vw, 1.68rem); font-weight: 720; letter-spacing: -.03em; color: var(--ink); }
-.plots strong { display: block; padding-right: 42px; margin-bottom: 6px; }
+.plots strong { font-size: clamp(1rem, 1.41vw, 1.36rem); }
+.plots figure:last-child strong { padding-right: 45px; }
+.signal-loop .toggle, .plot .magnify {
+  color: var(--accent);
+  background: var(--plate);
+  box-shadow: none;
+  width: 44px;
+  height: 44px;
+}
+.signal-loop .toggle { position: static; margin-left: auto; }
+.plot .magnify { right: 0; bottom: -13px; transform: translateY(100%); }
+.signal-loop .toggle:hover, .frame.plot:hover .magnify { background: var(--hover); color: var(--ink); }
+.scenarios .view-controls { margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
 .waveforms, .about { display: grid; grid-template-columns: 29fr 71fr; gap: 4%; }
 .waveforms { margin-top: 55px; padding-top: 32px; border-top: 1px solid var(--rule); }
 .about h2 { line-height: 1.45; }
@@ -374,10 +413,19 @@ dialog button .icon { width: 26px; height: 26px; }
   .enhanced .thumbs { grid-template-columns: repeat(6, 1fr); gap: 12px; }
   .view-controls { margin: 0; }
   .scene figcaption { min-height: 3.2em; }
-  .plots { grid-template-columns: 1fr; gap: 38px; }
-  .plots figcaption { max-width: 60ch; }
-  .plot { aspect-ratio: auto; padding: 10px; }
-  .plot img { height: auto; }
+  .scenarios .plots, .scenarios .plots:has(.motion) { grid-template-columns: 1fr; gap: 7px; }
+  .scenarios .section-head { gap: 8px; margin-bottom: 16px; }
+  .motion .plot { height: clamp(125px, 34vw, 250px); grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 3px; }
+  .motion canvas { height: 100%; min-height: 0; }
+  .motion figcaption { display: none; }
+  .plots figure:last-child .plot { max-height: clamp(145px, 37vw, 225px); }
+  .plot picture { height: 100%; }
+  .plot img { max-height: calc(clamp(145px, 37vw, 225px) - 14px); }
+  .motion .slowdown, .motion .distance { font-size: .7rem; }
+  .motion .angles { bottom: 3px; font-size: .67rem; }
+  .plots figcaption { margin-top: 0; }
+  .plot .magnify { bottom: -1px; }
+  .scenarios .view-controls { margin-top: 6px; padding-top: 6px; }
   .waveforms, .about { grid-template-columns: 1fr; gap: 9px; }
   .waveforms { margin-top: 34px; }
 }
@@ -411,8 +459,6 @@ dialog button .icon { width: 26px; height: 26px; }
   .inset-label { font-size: clamp(.77rem, 3.3vw, .93rem); gap: 5px; }
   .inset-label .icon:not(.i-downRight) { display: none; }
   .inset-label .i-downRight { width: 1em; }
-  .plots figcaption { margin-top: 13px; }
-  .plot .magnify { bottom: -11px; width: 34px; height: 34px; }
   .inset .trace { inset: 30% 6% 24%; }
   .craft video { top: 16%; height: 71%; }
   .speed, .scale { font-size: .665rem; }

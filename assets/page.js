@@ -256,6 +256,169 @@
   updateTheme();
   themeButton.hidden = false;
 
+  // The Doppler video is the only clock. Each 10 × 10 sheet stores rendered
+  // poses at its 100 cursor times, starting 48 ms into the simulated loop.
+  function motionPlayer(clip, group, ready) {
+    const card = group.querySelector('.motion');
+    const canvas = card.querySelector('canvas');
+    const pen = canvas.getContext('2d');
+    const range = card.querySelector('.distance');
+    const byFrame = typeof clip.requestVideoFrameCallback === 'function';
+    let pending, sheets, key, active = false, complete = false, generation = 0;
+    function draw(time) {
+      if (!complete) return;
+      const frame = Math.min(99, Math.max(0, Math.floor(time * 25 + .0001)));
+      pen.clearRect(0, 0, 680, 340);
+      function place(sheet, x, y) {
+        const w = sheet.naturalWidth / 10;
+        const h = sheet.naturalHeight / 10;
+        pen.drawImage(sheet, frame % 10 * w, Math.floor(frame / 10) * h, w, h, x, y, w, h);
+      }
+      if (key === 'viewing-angle') {
+        place(sheets[0], 0, 6);
+        place(sheets[1], 340, 6);
+      } else if (key === 'approaching' || key === 'receding') {
+        const meters = 15 - (key === 'approaching' ? 10 : -10) * (frame * .002 - .1);
+        place(sheets[0], 92 + (meters - 14) * 113, 91);
+        range.textContent = meters.toFixed(2) + ' m';
+      } else {
+        place(sheets[0], 0, 0);
+      }
+      canvas.dataset.frame = frame;
+    }
+    function schedule() {
+      if (pending !== undefined) return;
+      pending = byFrame ? clip.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+    }
+    function tick(now, metadata) {
+      pending = undefined;
+      draw(metadata ? metadata.mediaTime : clip.currentTime);
+      if (!clip.paused) schedule();
+    }
+    function stop() {
+      if (pending === undefined) return;
+      if (byFrame) clip.cancelVideoFrameCallback(pending);
+      else cancelAnimationFrame(pending);
+      pending = undefined;
+    }
+    clip.addEventListener('playing', schedule);
+    clip.addEventListener('pause', stop);
+    clip.addEventListener('seeked', () => draw(clip.currentTime));
+    function select(next) {
+      stop();
+      const id = ++generation;
+      key = next;
+      complete = false;
+      sheets = null;
+      delete canvas.dataset.frame;
+      pen.clearRect(0, 0, 680, 340);
+      const moving = key === 'approaching' || key === 'receding';
+      const pair = key === 'viewing-angle';
+      card.hidden = false;
+      card.querySelector('.radar').toggleAttribute('hidden', !moving);
+      range.hidden = !moving;
+      card.querySelector('.angles').hidden = !pair;
+      range.textContent = '';
+      canvas.setAttribute('aria-label', pair ? 'The same drone seen from below and from near rotor height'
+        : key === 'mavic-4-pro' ? 'Mavic 4 Pro hovering'
+        : moving ? 'Matrice 4E flying ' + (key === 'approaching' ? 'toward' : 'away from') + ' the radar'
+        : 'Matrice 4E hovering');
+      if (!active) return;
+      const names = pair ? ['below', 'level'] : [moving ? 'side' : key];
+      const images = names.map(name => {
+        const image = new Image();
+        image.src = 'media/signals/' + name + '-poses.webp';
+        return image;
+      });
+      Promise.all(images.map(image => image.decode())).then(() => {
+        if (id !== generation) return;
+        sheets = images;
+        complete = true;
+        draw(0);
+        ready();
+      }).catch(() => {
+        if (id !== generation) return;
+        card.hidden = true;
+        ready();
+      });
+    }
+    card.hidden = false;
+    key = 'hover';
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        active = true;
+        select(key);
+      });
+      observer.observe(group);
+    } else {
+      active = true;
+      select(key);
+    }
+    return { select, canPlay: () => complete || card.hidden };
+  }
+
+  // A single player and map keep every unselected scenario out of the network queue.
+  function setupScenarios(clip, onChange, refresh) {
+    const group = clip.closest('.scenarios');
+    const formats = Array.from(clip.querySelectorAll('source'));
+    const title = group.querySelector('h2');
+    const summary = group.querySelector('.section-head > p');
+    const map = group.querySelector('a.plot');
+    const img = map.querySelector('img');
+    const toolbar = group.querySelector('.view-controls');
+    const count = toolbar.querySelector('.counter');
+    const motion = motionPlayer(clip, group, refresh);
+    const slides = [
+      ['hover', title.textContent, summary.textContent, img.alt],
+      ["approaching", "Approaching", "Flying toward the radar at 10 m/s shifts the body echo above zero Doppler.", "The strongest return sits above zero Doppler as the drone draws closer."],
+      ["receding", "Receding", "Flying away at 10 m/s shifts the body echo below zero Doppler.", "The strongest return shifts below zero Doppler as the drone moves away."],
+      ["viewing-angle", "Viewing angle", "From below, the blade echoes span a narrower band than at rotor height.", "The left map shows the narrower spread seen from below. The right map shows the wider spread from near rotor height."],
+      ["mavic-4-pro", "Mavic 4 Pro", "The Mavic’s slower rotors leave more time between blade flashes.", "The Mavic hovers at the same range, with blade echoes closer to the body line."],
+    ];
+    let current = 0;
+    function advance(step) {
+      current = (current + step + slides.length) % slides.length;
+      const [key, name, text, description] = slides[current];
+      title.textContent = name;
+      summary.textContent = text;
+      count.textContent = twoDigits(current + 1) + ' / ' + twoDigits(slides.length);
+      const stem = 'images/signals/' + key;
+      map.href = stem + '-range.png';
+      map.setAttribute('aria-label', 'Enlarge range–Doppler map for ' + name);
+      map.querySelector('source').srcset = stem + '-range.webp';
+      img.src = map.href;
+      img.alt = description;
+      clip.pause();
+      clip.poster = stem + '-poster.png';
+      clip.setAttribute('aria-label', name + ' micro-Doppler with the body echo removed');
+      // Reset to the new poster without forcing a download on reduced motion.
+      for (const source of formats) {
+        source.remove();
+        source.src = 'media/signals/' + key + (source.type === 'video/webm' ? '.webm' : '.mp4');
+      }
+      clip.load();
+      motion.select(key);
+      onChange();
+    }
+    toolbar.querySelectorAll('button').forEach((button, i) => {
+      button.addEventListener('click', () => advance(i ? 1 : -1));
+    });
+    group.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      advance(event.key === 'ArrowRight' ? 1 : -1);
+    });
+    toolbar.hidden = false;
+    return () => {
+      if (!motion.canPlay()) return false;
+      if (!clip.querySelector('source')) clip.append(...formats);
+      return true;
+    };
+  }
+
   // Play only visible clips. A manual pause survives scrolling and tab switches.
   document.querySelectorAll('[data-loop]').forEach(box => {
     const clip = box.querySelector('video');
@@ -272,12 +435,25 @@
     }
     function refresh() {
       if (!inView || document.hidden || !wanted) clip.pause();
-      else if (clip.paused) clip.play().catch(reflect);
+      else if (clip.paused) {
+        if (attachSources && !attachSources()) return;
+        clip.play().catch(reflect);
+      }
     }
     function toggleLoop() {
       wanted = clip.paused;
       if (wanted) inView = true;
       refresh();
+    }
+    let attachSources;
+    if (box.classList.contains('signal-loop')) {
+      attachSources = setupScenarios(clip, () => {
+        wanted = !reduced.matches && !saveData;
+        button.hidden = false;
+        clip.style.removeProperty('background');
+        reflect();
+        refresh();
+      }, refresh);
     }
     button.addEventListener('click', toggleLoop);
     clip.addEventListener('click', toggleLoop);
