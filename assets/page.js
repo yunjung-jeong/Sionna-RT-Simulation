@@ -158,6 +158,34 @@
   const trace = document.querySelector('.trace canvas');
   const stamp = document.querySelector('.stamp');
   const ctx = trace.getContext('2d');
+  let dark = false;
+  let darkStrip;
+  function traceSource() {
+    if (!dark) return strip;
+    if (darkStrip) return darkStrip;
+    // Reuse one tinted copy of the full strip. Inverse luminance maps the
+    // pale end to the page surface and strong echoes to bright cyan.
+    darkStrip = document.createElement('canvas');
+    darkStrip.width = strip.naturalWidth;
+    darkStrip.height = strip.naturalHeight;
+    const paint = darkStrip.getContext('2d');
+    if ('filter' in paint) paint.filter = 'grayscale(1) invert(1)';
+    paint.drawImage(strip, 0, 0);
+    if ('filter' in paint) {
+      paint.filter = 'none';
+    } else {
+      paint.globalCompositeOperation = 'difference';
+      paint.fillStyle = '#ffffff';
+      paint.fillRect(0, 0, darkStrip.width, darkStrip.height);
+    }
+    paint.globalCompositeOperation = 'multiply';
+    paint.fillStyle = '#40d1ff';
+    paint.fillRect(0, 0, darkStrip.width, darkStrip.height);
+    paint.globalCompositeOperation = 'screen';
+    paint.fillStyle = '#0b1622';
+    paint.fillRect(0, 0, darkStrip.width, darkStrip.height);
+    return darkStrip;
+  }
   let frame = -1;
   function drawTrace(seconds) {
     if (!ctx || !strip.naturalWidth || !Number.isFinite(seconds)) return;
@@ -169,9 +197,9 @@
     const dx = trace.width / 240;
     const origin = x - (index + 0.5) * dx;
     for (const start of [origin - 800 * dx, origin, origin + 800 * dx]) {
-      ctx.drawImage(strip, start, 0, 800 * dx, trace.height);
+      ctx.drawImage(traceSource(), start, 0, 800 * dx, trace.height);
     }
-    ctx.fillStyle = '#ffffffbd';
+    ctx.fillStyle = dark ? '#0b1622bd' : '#ffffffbd';
     ctx.fillRect(x - 6, 0, 12, trace.height);
     ctx.fillStyle = '#e8722a';
     ctx.fillRect(x - 3.5, 0, 7, trace.height);
@@ -208,9 +236,25 @@
     if (rotor.readyState >= 2) drawTrace(rotor.currentTime);
   });
   rotor.addEventListener('seeked', () => drawTrace(rotor.currentTime));
-  strip.addEventListener('load', () => {
-    if (!rotor.paused) drawTrace(rotor.currentTime);
+  const themeButton = bar.querySelector('.theme-switch');
+  function updateTheme() {
+    dark = theme.apply();
+    const action = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    themeButton.setAttribute('aria-label', action);
+    themeButton.title = action;
+    // Repaint the displayed frame, including a paused or reduced-motion view.
+    const seconds = frame < 0 ? rotor.currentTime : frame / 50;
+    frame = -1;
+    drawTrace(seconds);
+  }
+  themeButton.addEventListener('click', () => {
+    theme.flip();
+    updateTheme();
   });
+  theme.system.addEventListener('change', updateTheme);
+  strip.addEventListener('load', updateTheme);
+  updateTheme();
+  themeButton.hidden = false;
 
   // Play only visible clips. A manual pause survives scrolling and tab switches.
   document.querySelectorAll('[data-loop]').forEach(box => {

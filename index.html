@@ -6,8 +6,32 @@
   <title>Drone Radar Digital Twin · Yunjung Jeong</title>
   <meta name="description" content="Explore the airframe, ray-traced surroundings, and simulated radar echoes of a drone. Research by Yunjung Jeong at the Intelligent Radio Sensing Lab, DGIST.">
   <meta name="author" content="Yunjung Jeong">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
+  <script>
+    // Select the surface before loading CSS, even when storage is disabled.
+    const theme = (() => {
+      const key = 'drone-radar-theme';
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      let choice;
+      try { choice = localStorage.getItem(key); } catch {}
+      function apply() {
+        const dark = choice === 'dark' || (choice !== 'light' && system.matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#0b1622' : '#ffffff';
+        for (const logo of document.querySelectorAll('.brand source')) {
+          logo.media = dark ? 'all' : 'not all';
+        }
+        return dark;
+      }
+      function flip() {
+        choice = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem(key, choice); } catch {}
+      }
+      apply();
+      return { apply, flip, system };
+    })();
+  </script>
   <link rel="canonical" href="https://yunjung-jeong.github.io/Sionna-RT-Simulation/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Drone Radar Digital Twin">
@@ -60,6 +84,7 @@
           <img class="lab-logo" src="assets/brand/lab_text_light.png" alt="IRS Lab" width="1365" height="219">
         </picture>
       </a>
+      <script>theme.apply();</script>
       <nav id="sections" aria-label="On this page">
         <a href="#airframe">Airframe</a>
         <a href="#scattering">Scattering</a>
@@ -67,6 +92,10 @@
         <a href="#signals">Signals</a>
       </nav>
       <a class="author" href="https://yunjung-jeong.github.io/cv/">Yunjung Jeong <svg class="icon i-upRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-upRight"/></svg></a>
+      <button type="button" class="theme-switch" aria-label="Switch theme" hidden>
+        <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13.2A9.2 9.2 0 0 1 10.8 3 9.2 9.2 0 1 0 21 13.2Z"/></svg>
+        <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
       <button type="button" class="menu" aria-label="Toggle navigation" aria-controls="sections" aria-expanded="false" hidden><svg class="icon i-menu" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-menu"/></svg><svg class="icon i-close" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
     </div>
   </header>
@@ -109,7 +138,7 @@
         <a class="inset echo" href="#signals">
           <span class="inset-label"><svg class="icon i-wave" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-wave"/></svg> Micro-Doppler <svg class="icon i-downRight" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-downRight"/></svg></span>
           <span class="trace">
-            <img src="images/signals/hover-strip.png" width="800" height="128" alt="Simulated Doppler shifts from −4 to +4 kHz over 60 ms. Darker blues show stronger blade echoes. The static body return has been removed.">
+            <img src="images/signals/hover-strip.png" width="800" height="128" alt="Simulated Doppler shifts from −4 to +4 kHz over 60 ms. Stronger color indicates stronger blade echoes. The static body return has been removed.">
             <canvas width="1200" height="384" hidden aria-hidden="true"></canvas>
           </span>
           <span class="scale" aria-hidden="true"><span>±4 kHz</span><span class="stamp">0–60 ms</span></span>
