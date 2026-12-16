@@ -492,3 +492,42 @@ dialog button .icon { width: 26px; height: 26px; }
   .copy .model-note { display: none; }
   :root { font-size: 10pt; }
 }
+
+/* Behind the scenes: a quiet hint that detailed results stay private. */
+.behind { margin-top: 30px; }
+.behind-art {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 5;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--plate);
+}
+.behind-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+[data-theme="dark"] .behind-art img { opacity: .72; }
+.behind-art .for-dark, [data-theme="dark"] .behind-art .for-light { display: none; }
+[data-theme="dark"] .behind-art .for-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .behind-art .for-light { display: none; }
+  :root:not([data-theme]) .behind-art .for-dark { display: block; }
+}
+.behind-chip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  color: var(--muted);
+  font: 600 .8rem var(--mono);
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.behind-chip .icon { width: 15px; height: 15px; color: var(--accent); }
+.behind figcaption { margin-top: 12px; }
+footer .quiet { margin-right: 0; opacity: .8; }
